@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" aria-hidden="true"></span><div>
+    <h1>TOKEN LAUNCH RADAR</h1>
+    <p class="sub">Every DefiLlama protocol that still records no token, ranked by what its launch would be worth.</p>
+  </div></div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="board" class="on">Board</button>
+  <button data-tab="live">Live tokens</button>
+  <button data-tab="model">Model &amp; method</button>
+  <button data-tab="cats">Categories</button>
+</nav>
+
+<main>
+<section id="tab-board" class="tab">
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search protocols">
+    <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+    <select id="chain" aria-label="Filter by chain"><option value="">All chains</option></select>
+    <label class="chk"><input id="wl" type="checkbox"> Watchlist only</label>
+    <select id="sort" aria-label="Sort board">
+      <option value="implied">Sort: implied value ↓</option>
+      <option value="expected">Sort: expected value ↓</option>
+      <option value="tvl">Sort: TVL ↓</option>
+      <option value="growth">Sort: 7-day change ↓</option>
+      <option value="age">Sort: age ↓</option>
+    </select>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="wrap"><table id="board">
+    <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th><th class="num">Implied value</th><th class="num">Launch odds</th><th class="num">Expected</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="hint">Click any row for its detail view and farm plan. Implied value is this radar's own claim about a launch that may never happen — never a price, never a promise.</p>
+
+  <article id="detail" class="detail" hidden>
+    <div class="dhead"><div><h2 id="dname"></h2><p id="dmeta" class="muted"></p></div>
+    <button id="dclose" class="ghost">Close ×</button></div>
+    <div class="dgrid">
+      <div><h3>Why it ranks here</h3><div id="dcalc" class="calc"></div>
+      <p class="muted small" id="dcheck"></p></div>
+      <div><h3>Farm plan — 7 steps</h3><ol id="dfarm" class="farm"></ol></div>
+    </div>
+    <p class="warn">This protocol records no token in the snapshot — that is what the record says, not proof it has none. Never pay to claim anything; claim only from a link the protocol itself publishes.</p>
+  </article>
+</section>
+
+<section id="tab-live" class="tab" hidden>
+  <h2>Already trading — the market's own values</h2>
+  <p class="muted">The 30 largest protocols whose tokens already trade, by market cap. They are set aside here, never mixed into the ranked board: a launch radar ranks what has not launched yet.</p>
+  <div class="wrap"><table><thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th></tr></thead><tbody id="liveRows"></tbody></table></div>
+</section>
+
+<section id="tab-model" class="tab" hidden>
+  <h2>Model &amp; method — vz-comps-1</h2>
+  <p>Every figure below is computed from the sealed snapshot on each run. No protocol name is special-cased; the same function scores every row.</p>
+  <div class="formula">implied = TVL × peerMultiple(category) × growth × maturity × breadth</div>
+  <ul class="defs">
+    <li><b>peerMultiple</b> — the category's median market-cap-per-TVL among its tokenized peers, shrunk toward the global median with prior weight 4, clipped to [0.02, 1.5]. A category with one wild peer cannot decide a whole category.</li>
+    <li><b>growth</b> — 1 + clamp(7-day TVL change, −60%, +120%) × 0.5.</li>
+    <li><b>maturity</b> — 0.6 + min(age, 1095 days) / 1095 × 0.4. Older with no token scores higher; unknown age counts as 365 days.</li>
+    <li><b>breadth</b> — 1 + min(chains − 1, 4) × 0.03 per extra chain.</li>
+    <li><b>launch odds</b> — the empirical cohort rate: the share of dated protocols like this one (by age bucket) that already have a token. A rate, never a launch date.</li>
+    <li><b>expected</b> — implied × launch odds.</li>
+  </ul>
+  <h3>Calibration, from the snapshot itself</h3>
+  <div id="calib" class="cards"></div>
+  <h3>Ablation — what each factor adds (combined implied value)</h3>
+  <div class="wrap"><table><thead><tr><th>Variant</th><th class="num">Combined implied</th></tr></thead><tbody id="ablation"></tbody></table></div>
+  <h3>Launch odds by age — the cohort that already has a token</h3>
+  <div class="wrap"><table><thead><tr><th>Age bucket</th><th class="num">With token</th><th class="num">Protocols</th><th class="num">Rate</th></tr></thead><tbody id="odds"></tbody></table></div>
+  <h3>How the board is built</h3>
+  <div id="funnel" class="cards"></div>
+  <h3>Caveats</h3>
+  <ul class="defs">
+    <li>The snapshot is DefiLlama protocols as fetched 2026-11-14; it does not move. A protocol on this board may still have a token its record does not carry.</li>
+    <li>Implied value is the model's arithmetic about a hypothetical launch, not a valuation and not a prediction that a token will be issued, or when.</li>
+    <li>Farm plans are generic steps derived from a protocol's category, chains, TVL and age. Check the protocol's own pages before acting; gas and capital figures are estimates.</li>
+  </ul>
+</section>
+
+<section id="tab-cats" class="tab" hidden>
+  <h2>Where the implied value sits</h2>
+  <p class="muted">Combined implied value by category across the whole board.</p>
+  <div class="wrap"><table><thead><tr><th>Category</th><th class="num">Rows</th><th class="num">Combined implied</th><th class="num">Share</th><th class="num">Peer multiple</th><th class="num">Tokenized peers</th></tr></thead><tbody id="catRows"></tbody></table></div>
+</section>
+</main>
+
+<footer>
+  <p>Token Launch Radar · model vz-comps-1 · snapshot <span id="asof"></span> · source: DefiLlama protocols endpoint · Built for the make.fun token-radar-01 bounty. Implied value is this entry's own claim, never make.fun's.</p>
+</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
